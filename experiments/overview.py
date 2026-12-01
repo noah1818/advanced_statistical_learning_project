@@ -168,21 +168,23 @@ def plot_selected_vs_rolling():
     c = experiment.variant(selected).train_config
     market = X.evaluate(X.Idea("market", X.reference_only, c.step_s, c.aggregation))[1].mean()
     rows.append(("market reference", _reference_bce(), market))
-    figure, axis = plt.subplots(figsize=(7, 3.4))
-    for (text, validation, rolling), color, marker in zip(rows, SERIES, "os^"):
-        axis.plot([0, 1], [validation, rolling], color=color, marker=marker, label=text)
-        axis.annotate(f"{validation:.3f}", (0, validation), xytext=(-8, 0), ha="right", va="center",
-                      textcoords="offset points", fontsize=9)
-    # Right-hand labels are spread out because the three values nearly coincide.
-    last = None
-    for text, _, rolling in sorted(rows, key=lambda r: r[2]):
-        y = rolling if last is None else max(rolling, last + 0.0028)
-        axis.annotate(f"{rolling:.3f}", (1, rolling), xytext=(1.05, y), va="center", fontsize=9,
-                      textcoords="data")
-        last = y
-    axis.set_xticks([0, 1], ["validation\n(used to select)", "rolling folds\n(later contracts)"])
-    axis.set(xlim=(-0.3, 1.3), ylabel="BCE", title="Does the tuned configuration hold up?")
-    axis.legend(loc="center left", bbox_to_anchor=(1, 0.5))
+    # Both periods differ in difficulty, so only differences to the market compare.
+    _, market_validation, market_rolling = rows.pop()
+    figure, axis = plt.subplots(figsize=(7, 2.6))
+    y = np.arange(len(rows))[::-1]
+    for (column, market, color, marker, text) in (
+            (1, market_validation, ORANGE, "s", "validation (used to select)"),
+            (2, market_rolling, BLUE, "o", "rolling folds (later contracts)")):
+        values = [r[column] - market for r in rows]
+        axis.plot(values, y, marker, linestyle="none", color=color, label=text)
+        for value, row in zip(values, y):
+            axis.annotate(f"{value:+.3f}", (value, row), xytext=(0, 9), ha="center",
+                          textcoords="offset points", fontsize=9)
+    axis.axvline(0, color=MUTED, linestyle="--", linewidth=1)
+    axis.set_yticks(y, [r[0] for r in rows])
+    axis.set(title="Does the tuned configuration hold up?", ylim=(-0.5, 1.6),
+             xlabel="BCE difference to the market (negative = better)")
+    axis.legend(loc="upper center", bbox_to_anchor=(0.45, -0.3), ncol=2)
     return figure
 
 
@@ -216,22 +218,27 @@ def plot_dropout_and_steps():
     rates, epochs = (table[c].unique().sort().to_list() for c in ("p", "epochs"))
     matrix = table["bce"].to_numpy().reshape(len(rates), len(epochs))
     return _heatmap(matrix, [f"{p:g}" for p in rates], epochs, "dropout p", "epochs",
-                    "Inverted dropout: out-of-fold BCE (86 contracts)")
+                    "Inverted dropout: out-of-fold BCE")
 
 
 def plot_joint_optimization():
     """Nested joint optimization: tuned score against the untouched validation score."""
     table = pl.read_csv(config.RESULTS_DIR / "joint_optimization.csv")
-    figure, axis = plt.subplots(figsize=(7.5, 3.8))
-    y = np.arange(table.height)[::-1]
-    for low, high, row in zip(table["inner_bce"], table["validation_bce"], y):
+    # The two periods differ in difficulty: compare differences to the market.
+    inner = table["inner_bce"].to_numpy() - table["inner_bce"][0]
+    outer = table["validation_bce"].to_numpy() - table["validation_bce"][0]
+    figure, axis = plt.subplots(figsize=(7.5, 3.6))
+    y = np.arange(table.height - 1)[::-1]
+    for low, high, row in zip(inner[1:], outer[1:], y):
         axis.plot([low, high], [row, row], color="#c2c2c2", linewidth=2, zorder=1)
-    axis.plot(table["inner_bce"], y, "o", linestyle="none", color=BLUE,
+    axis.plot(inner[1:], y, "o", linestyle="none", color=BLUE,
               label="rolling folds in training (tuned on)")
-    axis.plot(table["validation_bce"], y, "s", linestyle="none", color=ORANGE,
-              label="validation (never seen by the tuner)")
-    axis.set_yticks(y, table["method"])
-    axis.set(title="Joint optimization of all parameters", xlabel="BCE")
+    axis.plot(outer[1:], y, "s", linestyle="none", color=ORANGE,
+              label="validation (not used by the tuner)")
+    axis.axvline(0, color=MUTED, linestyle="--", linewidth=1)
+    axis.set_yticks(y, table["method"][1:])
+    axis.set(title="Joint optimization of all parameters",
+             xlabel="BCE difference to the market (negative = better)")
     axis.legend(loc="upper center", bbox_to_anchor=(0.4, -0.2), ncol=2)
     return figure
 
