@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.DS_Store
+*.pem
+.env
+.env.*
+archive/
+
+# Raw data and caches are too large for GitHub; small outcome table is shared.
+data/*
+!data/resolutions.csv
+
+# Trials and checkpoints are reproducible with run.py; tables and figures are shared.
+results/*
+!results/*.csv
+results/joint_optimization_trials.csv
+!results/figures/
