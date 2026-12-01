@@ -53,6 +53,8 @@ written to `data/datasets/report.json`. Validity is judged up to the largest can
 τ uses the same contracts. In the first recording no contract needed a fallback, so
 the fallback flag is constant there.
 
+`prepare` also checks that every predict.fun price lies on the 0.01 tick grid and warns otherwise.
+
 ## Constants of Section 2.2
 
 | Constant | Value | Reason |
@@ -63,6 +65,7 @@ the fallback flag is constant there.
 
 ## Choices the paper leaves open
 
+* A binary spread and the microprice were tested and not adopted (`python -m experiments.feature_comparison`).
 * The initial state at u_0 may come from pre-open quotes of the same market.
 * Volumes enter as log(1 + V). Missing values become the training mean; flags keep the information.
 * One contract is dropped at each split boundary (purge).

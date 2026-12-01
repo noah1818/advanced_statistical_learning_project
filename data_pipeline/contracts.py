@@ -132,6 +132,30 @@ def build_contracts(
     return label_contracts(contracts, resolutions_path)
 
 
+def tick_report(events: pl.LazyFrame, tick: float = config.TICK) -> dict:
+    """Count predict.fun quotes and trades off the tick grid (Eq. 1).
+
+    ε = Δ/2 relies on a fixed tick, so a change by the exchange must not pass
+    unnoticed. Down-token prices lie on the same grid.
+    """
+    def off_grid(column: str) -> pl.Expr:
+        ticks = pl.col(column) / tick
+        return ((ticks - ticks.round()).abs() > 1e-6).fill_null(False)
+
+    counts = (
+        events.filter(pl.col("venue") == "predictfun")
+        .select(
+            pl.len().alias("rows_checked"),
+            (off_grid("bid") | off_grid("ask") | off_grid("price")).sum().alias("rows_off_grid"),
+        )
+        .collect(engine="streaming").to_dicts()[0]
+    )
+    if counts["rows_off_grid"]:
+        print(f"[warning] {counts['rows_off_grid']} of {counts['rows_checked']} predict.fun rows are "
+              f"off the {tick:g} tick grid: check TICK in config.py")
+    return {"tick": tick, **counts}
+
+
 def label_report(contracts: pl.DataFrame) -> dict:
     """Counts for the paper, including agreement with the final Up quote."""
     binary = contracts.filter(pl.col("label").is_not_null() & pl.col("final_up_mid").is_not_null())

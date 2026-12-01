@@ -9,7 +9,7 @@ import pytest
 
 import config
 from data_pipeline import features as F
-from data_pipeline.contracts import assign_markets, label_contracts
+from data_pipeline.contracts import assign_markets, label_contracts, tick_report
 from data_pipeline.dataset import Standardizer, load_contract_events, split_indices
 from data_pipeline.ingest import EVENT_SCHEMA, ingest, scan_events
 from data_pipeline.resolutions import parse_resolution, update_resolutions
@@ -120,6 +120,17 @@ def test_resolutions_are_fetched_once_and_survive_a_failure(tmp_path):
     assert calls == [0, 300_000, 300_000]
     assert label_contracts(_contracts([5.0, 1.0]).with_columns(
         pl.Series("market_id", ["1", "2"])), path)["label"].to_list() == [1, 1]
+
+
+def test_tick_check_flags_off_grid_rows_of_predictfun_only(capsys):
+    events = pl.DataFrame({
+        "venue": ["predictfun"] * 4 + ["binance_spot"],
+        "bid": [0.29, 0.57, None, 0.505, 59_000.123], "ask": [0.30, 0.58, None, 0.51, 59_001.0],
+        "price": [None, None, 0.07, None, None]})
+    assert tick_report(events.lazy()) == {"tick": 0.01, "rows_checked": 4, "rows_off_grid": 1}
+    assert "off the 0.01 tick grid" in capsys.readouterr().out
+    assert tick_report(events[:3].lazy())["rows_off_grid"] == 0
+    assert capsys.readouterr().out == ""
 
 
 # ------------------------------------------------------------------- features

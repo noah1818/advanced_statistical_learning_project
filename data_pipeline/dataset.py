@@ -13,7 +13,7 @@ import polars as pl
 import config
 from data_pipeline import features as F
 from data_pipeline import reference as R
-from data_pipeline.contracts import build_contracts, label_report
+from data_pipeline.contracts import build_contracts, label_report, tick_report
 from data_pipeline.ingest import scan_events
 
 SPLITS = ("train", "validation", "test")
@@ -197,11 +197,13 @@ def build_datasets(
 
 def build_all_datasets(datasets_dir: Path = config.DATASETS_DIR, **options) -> dict:
     """Every (τ, h) combination; the main report is for ``config.CUTOFF_S``."""
+    tick = tick_report(scan_events(options.get("events_dir", config.EVENTS_DIR)))
     reports = {
         cutoff_s: build_datasets(cutoff_s=cutoff_s, datasets_dir=datasets_dir, **options)
         for cutoff_s in sorted({config.CUTOFF_S, *config.CUTOFF_CANDIDATES_S})
     }
     report = reports[config.CUTOFF_S]
+    report["tick"] = tick
     report["reference_source_by_cutoff"] = {
         str(c): r["reference_source"] for c, r in reports.items()}
     (Path(datasets_dir) / "report.json").write_text(json.dumps(report, indent=2))
