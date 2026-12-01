@@ -107,3 +107,14 @@ def test_preprocessing_ignores_contracts_outside_training():
     a, b = (Preprocessor.fit(d, train).transform(d, train) for d in (dataset, changed))
     np.testing.assert_array_equal(a.X, b.X)
     np.testing.assert_array_equal(a.reference_logit, b.reference_logit)
+
+
+def test_stored_diffusion_is_the_same_for_every_step_and_aggregation():
+    from data_pipeline.dataset import load_dataset
+    try:
+        stored = [load_dataset(h, aggregation=how).diffusion
+                  for h in config.STEP_CANDIDATES_S for how in config.AGGREGATIONS]
+    except FileNotFoundError:
+        pytest.skip("no local dataset")
+    for values in stored[1:]:
+        np.testing.assert_array_equal(values, stored[0])

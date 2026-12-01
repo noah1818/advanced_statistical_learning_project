@@ -46,6 +46,7 @@ AGGREGATIONS = ("last", "mean")        # previous tick (Eq. 5) | time-weighted i
 TICK = 0.01                    # Δ, observed predict.fun tick
 PROBABILITY_EPS = TICK / 2     # ε
 MAX_QUOTE_AGE_MS = 5_000       # older Up quote at τ = stale (largest seen: 0.4 s)
+DIFFUSION_STEP_S = 1           # grid of the returns in Eq. 9, independent of h
 VOLATILITY_FLOOR = 5e-6        # s_min per sqrt(second), below all observed values
 
 # --------------------------- validity rule, fixed before looking at outcomes
@@ -57,6 +58,9 @@ PURGE_CONTRACTS = 1                   # contracts dropped at each boundary
 # Set both (Unix ms) to FREEZE the boundaries once data collection has ended.
 VALIDATION_START_MS: int | None = None
 TEST_START_MS: int | None = None
+# Contracts up to here were scored in an interim look (experiments/interim_test.py).
+# The final test period must start later, so they can never be final test data.
+INTERIM_TEST_END_MS = 1796127300000
 
 # --------------------------------------------------------- search protocol
 JOINT_BUDGET: int | None = 1000  # configurations of the joint search; None = full grid

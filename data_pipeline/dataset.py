@@ -100,7 +100,8 @@ def _fingerprint(events_dir: Path, contracts: pl.DataFrame, cutoff_s: int) -> st
         "n_rows": json.loads((events_dir / "meta.json").read_text())["n_rows"],
         "contracts": contracts.select("window_start_ms", "market_id", "strike", "outcome").rows(),
         "cutoff_s": cutoff_s,
-        "rules": (config.MAX_RECORDER_GAP_MS, config.MAX_QUOTE_AGE_MS, config.VOLATILITY_FLOOR),
+        "rules": (config.MAX_RECORDER_GAP_MS, config.MAX_QUOTE_AGE_MS, config.VOLATILITY_FLOOR,
+                  config.DIFFUSION_STEP_S),
         "feature_version": F.FEATURE_VERSION,
     }
     return hashlib.sha256(json.dumps(content).encode()).hexdigest()[:16]
@@ -122,11 +123,12 @@ def build_datasets(
     cutoff_ms = cutoff_s * 1000
     validity_ms = max(*config.CUTOFF_CANDIDATES_S, cutoff_s) * 1000
     grids = {h: F.make_grid_ms(cutoff_s, h) for h in step_candidates_s}
+    diffusion_grid = F.make_grid_ms(cutoff_s, config.DIFFUSION_STEP_S)
     contracts = build_contracts(events_dir)
     fingerprint = _fingerprint(events_dir, contracts, cutoff_s)
 
     X = {(h, how): [] for h in grids for how in config.AGGREGATIONS}
-    diffusion = {h: [] for h in grids}
+    diffusion: list[float] = []
     y, starts, density, market_mid, market_usable = [], [], [], [], []
     excluded: dict[str, int] = {}
     rows = contracts.to_dicts()
@@ -156,7 +158,7 @@ def build_datasets(
             for h, grid in grids.items():
                 for how in config.AGGREGATIONS:
                     X[h, how].append(F.build_features(events, grid, how))
-                diffusion[h].append(R.diffusion_probability(events, grid))
+            diffusion.append(R.diffusion_probability(events, diffusion_grid))
             mid, _, usable = R.market_probability(events, cutoff_ms)
             y.append(contract["label"])
             starts.append(contract["window_start_ms"])
@@ -174,7 +176,7 @@ def build_datasets(
             density=np.asarray(density, dtype=np.int64),
             market_up_mid=np.asarray(market_mid, dtype=np.float64),
             market_usable=np.asarray(market_usable, dtype=bool),
-            diffusion=np.asarray(diffusion[h], dtype=np.float64),
+            diffusion=np.asarray(diffusion, dtype=np.float64),
             step_s=h,
             fingerprint=f"{fingerprint}-{how}",
         )
@@ -185,9 +187,9 @@ def build_datasets(
         "reference_source": {       # fallback frequencies, Section 2.2
             "market": int(np.sum(market_usable)),
             "diffusion_fallback": int(np.sum(
-                ~np.asarray(market_usable, bool) & np.isfinite(diffusion[min(grids)]))),
+                ~np.asarray(market_usable, bool) & np.isfinite(diffusion))),
             "constant_fallback": int(np.sum(
-                ~np.asarray(market_usable, bool) & ~np.isfinite(diffusion[min(grids)]))),
+                ~np.asarray(market_usable, bool) & ~np.isfinite(diffusion))),
         },
         "labels": label_report(contracts),
         "fingerprint": fingerprint,

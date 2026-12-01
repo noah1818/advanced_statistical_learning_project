@@ -72,7 +72,8 @@ the fallback flag is constant there.
 * A one-sided Up book counts as a valid quote (end point of the tick grid); a crossed book does not.
 * Epoch 0 is an eligible checkpoint. The residual network then equals the reference, so training that
   only hurts validation BCE falls back to it. `share_epoch_0` reports how often this happens.
-* The volatility in Eq. 9 uses the feature grid, so the diffusion value depends slightly on h.
+* The volatility in Eq. 9 always uses 1 s returns (`DIFFUSION_STEP_S`), whatever the feature step h.
+  1 s was chosen on rolling folds among 1 ms to 1 min (`python -m experiments.sampling_comparison`).
 * The ordinary MLP keeps p⁰ as an input feature, has no offset and a Glorot-initialized output layer.
 * B0 networks share the recipe that R0 selected for the residual MLP, except that the linear
   correction may train for 2000 epochs (Table 1: 150) because it is convex and converges slowly.
@@ -86,3 +87,9 @@ the fallback flag is constant there.
 * Density tertiles use the full training split, also for the smaller subsets of C2.
 * C2 subsets take every 4th, every 2nd or every contract: nested, and covering the same period.
 * SAM perturbs weights and biases of the correction; weight decay stays in the AdamW step.
+
+## Interim look at test contracts (2026-12-01)
+
+At the authors' request, the 83 contracts that then formed the test period were scored once
+(`experiments/interim_test.py`). `INTERIM_TEST_END_MS` in `config.py` forces the final test period to
+start after them. Report this in the paper.

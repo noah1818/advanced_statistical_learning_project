@@ -39,8 +39,9 @@ def market_probability(events: F.ContractEvents, cutoff_ms: int) -> tuple[float,
 def diffusion_probability(events: F.ContractEvents, grid_ms: np.ndarray) -> float:
     """p^dig of Eq. 9 before clipping; NaN if any input is unavailable.
 
-    The volatility uses returns on the SAME grid as the features, so the value
-    depends (slightly) on the step h.
+    ``grid_ms`` sets the returns of the volatility estimate. The pipeline always
+    uses ``config.DIFFUSION_STEP_S``, whatever the feature step h, so that the
+    benchmark does not change when another h is selected.
     """
     cutoff_ms = int(grid_ms[-1])
     if not events.strike_elapsed_ms <= cutoff_ms or not events.strike > 0:
