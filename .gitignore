@@ -7,7 +7,6 @@ __pycache__/
 *.pem
 .env
 .env.*
-archive/
 
 # Raw data and caches are too large for GitHub; small outcome table is shared.
 data/*
