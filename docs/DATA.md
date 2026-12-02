@@ -65,7 +65,7 @@ the fallback flag is constant there.
 
 ## Choices the paper leaves open
 
-* A binary spread and the microprice were tested and not adopted (`python -m experiments.feature_comparison`).
+* A binary spread and the microprice were tested and not adopted (side study, removed after commit 29b7c90).
 * The initial state at u_0 may come from pre-open quotes of the same market.
 * Volumes enter as log(1 + V). Missing values become the training mean; flags keep the information.
 * One contract is dropped at each split boundary (purge).
@@ -73,7 +73,7 @@ the fallback flag is constant there.
 * Epoch 0 is an eligible checkpoint. The residual network then equals the reference, so training that
   only hurts validation BCE falls back to it. `share_epoch_0` reports how often this happens.
 * The volatility in Eq. 9 always uses 1 s returns (`DIFFUSION_STEP_S`), whatever the feature step h.
-  1 s was chosen on rolling folds among 1 ms to 1 min (`python -m experiments.sampling_comparison`).
+  1 s was chosen on rolling folds among 1 ms to 1 min (side study, removed after commit 29b7c90).
 * The ordinary MLP keeps p⁰ as an input feature, has no offset and a Glorot-initialized output layer.
 * B0 networks share the recipe that R0 selected for the residual MLP, except that the linear
   correction may train for 2000 epochs (Table 1: 150) because it is convex and converges slowly.

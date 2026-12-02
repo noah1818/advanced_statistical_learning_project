@@ -1,10 +1,14 @@
 # Regularization of Market-Residual Neural Networks under Variable Observation Density
 
-Code for the Advanced Statistical Learning project of Noah Boss and Carl Behrmann (HTW Berlin).
-We predict the outcome of five-minute BTC Up/Down markets on predict.fun from the first
-τ = 120 s of each market. The network learns a correction to a reference probability, usually the
-market price: `p = σ(α·logit(p⁰) + β + g(X))`. We study how regularization affects it. Section,
-equation and table numbers in code and documentation refer to the paper.
+Advanced Statistical Learning project of Noah Boss and Carl Behrmann (HTW Berlin).
+
+**In one sentence:** we predict whether Bitcoin ends a five-minute predict.fun round higher or lower,
+starting from the market's own price, and study how regularization and hyperparameter tuning affect
+a small neural network that learns a correction to that price:
+
+```
+p̂ = σ( α·logit(p⁰) + β + g_θ(X) )      p⁰ = market price, g_θ = MLP correction
+```
 
 ## Quick start
 
@@ -12,90 +16,83 @@ equation and table numbers in code and documentation refer to the paper.
 python3 -m venv .venv && source .venv/bin/activate    # Python 3.10 or newer
 pip install -r requirements.txt && pip install -e .
 
-# Get the data (ask the team for key and host)
-mkdir -p data/raw
-scp -i <key.pem> <user>@<host>:<path>/btc5m_data.csv.gz data/raw/
-
-python run.py prepare        # CSV -> parquet events -> datasets
-python run.py resolutions    # optional: official outcomes (needs the predict.fun API key)
-python run.py search all     # train everything, validation scores only
-pytest                       # optional: run the tests
+mkdir -p data/raw            # put btc5m_data.csv.gz here (ask the team for access)
+python run.py prepare        # CSV -> datasets
+python run.py resolutions    # official outcomes from the predict.fun API (needs the API key)
+python run.py search all     # train every experiment; validation scores only
+pytest                       # optional
 ```
 
-In VS Code, select `.venv` as the notebook kernel. After downloading newer data, run `prepare`
-and `search` again; unchanged data and trials are reused. Truncated downloads are fine.
+Then open the notebooks (in VS Code, select `.venv` as the kernel). Trained trials are cached, so a
+notebook only trains what is missing.
 
-## Where is what?
+## Notebooks: one per question
 
-| Path | Content | Paper |
+| Notebook | Question | Owner |
 |---|---|---|
-| `config.py` | all constants, baseline recipe, split boundaries, seeds | Table 1 |
-| `data_pipeline/ingest.py` | streams the recorder CSV to parquet | 1 |
-| `data_pipeline/resolutions.py` | official outcomes from the API | 1.2 |
-| `data_pipeline/contracts.py` | market assignment, strike, label Y_k | 1.1, 1.2 |
-| `data_pipeline/features.py` | feature map φ_h, density K_k | 2.1, Eqs. 5-8 |
-| `data_pipeline/reference.py` | reference p⁰, diffusion benchmark, fallbacks | 2.2, Eq. 9 |
-| `data_pipeline/dataset.py` | validity rule, split, preprocessing | 2, 3.2 |
-| `model/MLP.py` | residual and ordinary MLP, linear correction | 3.1, Eqs. 10-11, 16-17 |
-| `model/SAM.py` | sharpness-aware minimization | 4.2, Eq. 15 |
-| `model/baselines.py` | probability-only benchmarks | 3.1 |
-| `training/trainer.py` | AdamW/SAM loop, early stopping | 3.3 |
-| `training/metrics.py`, `density.py` | BCE, Brier, bootstrap, density groups | 3.2, 5.2 |
-| `experiments/definitions.py` | grids of R0, B0, N1, N2, C1, C2, their fixed-step versions, T, J | 3-5 |
-| `experiments/runner.py` | search, select, final | 3.2 |
-| `experiments/analysis.py`, `plots.py` | tables and figures | 6 |
-| `explore_data/plot.ipynb` | look at the data | 1 |
-| `experiments/overview.py` | summary figures, shown in `notebooks/08_results_overview.ipynb` | 6 |
-| `notebooks/` | one notebook per question, plus `99_final_results` | 3-6 |
+| `explore_data/plot.ipynb` | What does the data look like? | both |
+| `notebooks/01_common_setup.ipynb` | Task, data, model, basic setting; choice of h and learning rate; residual vs ordinary MLP | both |
+| `notebooks/02_N1_weight_decay.ipynb` | N1: does weight decay help? | Noah |
+| `notebooks/03_N2_sam.ipynb` | N2: does sharpness-aware minimization help? | Noah |
+| `notebooks/04_C1_dropout_early_stopping.ipynb` | C1: dropout and early stopping | Carl |
+| `notebooks/05_C2_capacity.ipynb` | C2: model size, amount of data, observation density | Carl |
+| `notebooks/06_joint_optimization.ipynb` | Tuning everything jointly: does the winner hold up? | both |
+| `notebooks/99_final_results.ipynb` | Final test results (only after data collection ends) | both |
 
-The data format, its pitfalls and our modelling decisions are in [docs/DATA.md](docs/DATA.md).
+Each question notebook has the same structure: idea in plain words, what we vary, results, what we
+see. Every question is run twice: with early stopping and with 1,000 fixed steps.
 
-## Experimental protocol
+## Code
 
-| Experiment | Varies | Owner |
+| Folder | What it does |
+|---|---|
+| `config.py` | every constant: paths, baseline recipe (Table 1), split, seeds |
+| `data_pipeline/` | raw CSV → contracts and labels → features X_k → reference price p⁰ → splits |
+| `model/` | the MLP (`MLP.py`), SAM (`SAM.py`), simple benchmarks (`baselines.py`) |
+| `training/` | training loop with early stopping (`trainer.py`), metrics and bootstrap, density groups |
+| `experiments/definitions.py` | the search grid of every experiment, in one place |
+| `experiments/runner.py` | train, cache, select on validation, final test |
+| `experiments/analysis.py`, `plots.py`, `overview.py` | tables and figures |
+| `experiments/exploration.py`, `joint_optimization.py`, `dropout_comparison.py` | rolling-fold studies used in notebooks 04 and 06 |
+| `experiments/interim_test.py` | the one interim look at test data; its contracts are locked out of the final test |
+| `run.py` | command line: `prepare`, `resolutions`, `search`, `select`, `edges`, `final` |
+
+Data format, pitfalls and modelling decisions: [docs/DATA.md](docs/DATA.md).
+
+## Experiments
+
+| Name | Varies | Notebook |
 |---|---|---|
-| R0 | grid step h, interval aggregation (last / mean), learning rate | common |
-| B0 | residual MLP, ordinary MLP, linear correction | common |
-| N1 | weight decay λ | Noah |
-| N2 | SAM radius ρ | Noah |
-| C1 | dropout p; patience q | Carl |
-| C2 | architecture; number of training contracts M | Carl |
-| N1F, N2F, C1F, C2F | the same four questions with 1000 fixed optimizer steps, no early stopping | as above |
-| T | prediction cutoff τ ∈ {120, 180, 240} s (analysis factor, not selected) | common |
-| J | all tunable parameters jointly (random search, `JOINT_BUDGET`) | common |
+| R0 | sampling step h, previous tick or interval mean, learning rate | 01 |
+| B0 | residual MLP, ordinary MLP, linear correction | 01 |
+| T | prediction cutoff τ (analysis only) | 01 |
+| N1 / N1F | weight decay λ | 02 |
+| N2 / N2F | SAM radius ρ | 03 |
+| C1 / C1F | dropout rate p; patience q | 04 |
+| C2 / C2F | architecture × number of training contracts | 05 |
+| J | all parameters jointly, 1,000 random configurations | 06 |
 
-1. **Search** trains every variant with the same 5 seeds and scores training and validation data.
-   R0 runs first, because the other experiments inherit its h and learning rate.
-2. **Select** picks the lowest seed-averaged validation BCE.
-3. **Final** scores the stored checkpoints on the test period.
+`F` = the same grid with 1,000 fixed optimizer steps and no early stopping.
 
-`python run.py edges` shows which validation optima sit at the edge of their grid. Widen a grid before the
-final data arrives, never after looking at the test set.
+## After new data
 
-`final` refuses to run until `VALIDATION_START_MS` and `TEST_START_MS` are set in `config.py`.
-Otherwise the boundaries would move with every download and former test contracts would become
-training data. Set them once when data collection has ended, rerun `search all`, then run
-`python run.py final all` and open `notebooks/99_final_results.ipynb`.
+```bash
+python run.py resolutions && python run.py search all
+python -m experiments.exploration && python -m experiments.dropout_comparison
+python -m experiments.joint_optimization --trials 400
+python -m experiments.overview          # paper figures -> results/figures/overview_*.pdf
+```
 
-`python -m experiments.exploration` tries ideas outside this protocol (rolling-origin evaluation on the
-train + validation period, never on test data). Its ranking is a hint, not a result for the paper.
-`python -m experiments.joint_optimization` tunes all parameters jointly (Optuna) on rolling folds inside the
-training period and scores each winner once on validation.
-`python -m experiments.dropout_comparison` compares inverted and standard dropout the same way.
+Then re-run the notebooks.
 
-To change a grid, edit `experiments/definitions.py`. To add an experiment, add a builder there.
+## Final test
+
+`final` refuses to run until `VALIDATION_START_MS` and `TEST_START_MS` are set in `config.py`. The
+test period must start after `INTERIM_TEST_END_MS`. Set both once data collection has ended, run
+`search all`, then `python run.py final all` and open `99_final_results.ipynb`.
 
 ## Running on a cluster
 
-The device is CUDA if available, otherwise CPU (`--device mps` uses an Apple GPU). Trials are
-independent and cached, so interrupted jobs resume and experiments can be split:
-
-```bash
-python run.py search R0                        # first, once
-python run.py search N1 --shard 0/4            # jobs 0/4 ... 3/4, shared results folder
-python run.py select N1                        # after all shards
-```
-
-On a GPU use `--jobs 1` or `2`. These networks are small, so many CPU cores usually beat one GPU.
-Training times measured with parallel jobs are noisy: use `--jobs 1` for reported runtimes, or
-compare `gradient_evaluations`, which is deterministic.
+The device is CUDA if available, otherwise CPU (`--device mps` for an Apple GPU). Trials are
+independent and cached, so experiments can be split: `python run.py search N1 --shard 0/4` … `3/4`,
+then `python run.py select N1`. These networks are small, so many CPU cores usually beat one GPU.

@@ -11,7 +11,7 @@ import polars as pl
 from matplotlib.colors import LinearSegmentedColormap
 
 import config
-from experiments import analysis, runner
+from experiments import analysis, plots, runner
 from experiments.definitions import ARCHITECTURES, get_experiment
 from plot_style import AQUA, BLUE, MUTED, ORANGE, SERIES, apply_style
 from training.trainer import EVALUATE_EVERY
@@ -38,13 +38,18 @@ def _reference_line(axis, value: float) -> None:
     axis.axhline(value, color=MUTED, linestyle="--", linewidth=1, label="market reference")
 
 
-def plot_regularization_strength():
-    """N1, N2, C1: early stopping against fixed steps."""
-    figure, axes = plt.subplots(1, 3, figsize=(13, 3.8), sharey=True)
+FACTORS = {"N1": ("weight_decay", "weight decay λ"), "N2": ("sam_rho", "SAM radius ρ"),
+           "C1": ("dropout", "dropout p")}
+
+
+def plot_regularization_strength(questions: tuple[str, ...] = ("N1", "N2", "C1")):
+    """Validation BCE per setting, with early stopping and with 1000 fixed steps."""
+    figure, axes = plt.subplots(1, len(questions), figsize=(4.4 * len(questions) + 0.8, 3.8),
+                                sharey=True, squeeze=False)
+    axes = axes[0]
     reference = _reference_bce()
-    for axis, (name, factor, label) in zip(axes, (
-            ("N1", "weight_decay", "weight decay λ"), ("N2", "sam_rho", "SAM radius ρ"),
-            ("C1", "dropout", "dropout p"))):
+    for axis, name in zip(axes, questions):
+        factor, label = FACTORS[name]
         for suffix, color, marker, text in (("", BLUE, "o", "early stopping"),
                                             ("F", ORANGE, "s", "1000 fixed steps")):
             experiment, trials = _trials(name + suffix)
@@ -61,9 +66,12 @@ def plot_regularization_strength():
         _reference_line(axis, reference)
         axis.set(yscale="log", xlabel=label, title=f"{name}: {label}")
     axes[0].set_ylabel("validation BCE (log scale)")
-    ticks = (0.5, 1, 2, 3)
+    low, high = axes[0].get_ylim()
+    ticks = [t for t in (0.4, 0.5, 0.6, 0.8, 1, 1.5, 2, 3) if low <= t <= high]
     axes[0].set_yticks(ticks, [f"{t:g}" for t in ticks])
-    axes[0].minorticks_off()
+    axes[0].set_ylim(low, high)
+    for axis in axes:
+        axis.minorticks_off()
     axes[-1].legend(loc="center left", bbox_to_anchor=(1, 0.5))
     return figure
 
@@ -275,8 +283,22 @@ def _heatmap(matrix, row_labels, column_labels, y_label, x_label, title, vmin=No
     return figure
 
 
+def plot_c2_capacity():
+    """C2: validation BCE against training-set size, one line per architecture."""
+    return plots.plot_capacity(_trials("C2")[1])
+
+
+def plot_c2_density():
+    """C2: BCE change per density group against the baseline architecture."""
+    experiment, trials = _trials("C2")
+    return plots.plot_density_effects(trials, experiment.reference,
+                                      [v.name for v in experiment.variants if v.selectable])
+
+
 FIGURES = {
     "regularization_strength": plot_regularization_strength,
+    "c2_capacity": plot_c2_capacity,
+    "c2_density": plot_c2_density,
     "decay_trajectories": plot_decay_trajectories,
     "decay_steps_heatmap": plot_decay_heatmap,
     "capacity_gap": plot_capacity_gap,

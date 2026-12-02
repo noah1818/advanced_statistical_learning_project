@@ -12,6 +12,12 @@ INK, MUTED, GRID = "#191919", "#666666", "#e7e7e7"
 
 
 def apply_style() -> None:
+    """Figure style, plus readable polars tables in notebooks."""
+    import polars as pl
+    pl.Config.set_tbl_rows(40)
+    pl.Config.set_tbl_cols(20)
+    pl.Config.set_tbl_width_chars(250)
+    pl.Config.set_float_precision(4)
     plt.rcParams.update({
         "figure.dpi": 110, "savefig.dpi": 200, "savefig.bbox": "tight",
         "figure.constrained_layout.use": True,

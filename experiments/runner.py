@@ -27,7 +27,7 @@ from config import TrainConfig
 from data_pipeline.dataset import (
     ContractDataset, ModelInputs, Preprocessor, Standardizer, dataset_path, load_dataset, split_indices,
 )
-from experiments.definitions import Experiment, Variant
+from experiments.definitions import Experiment, Variant, get_experiment
 from model.MLP import MLP
 from training.density import density_thresholds, group_scores
 from training.metrics import binary_cross_entropy, brier_score
@@ -177,6 +177,14 @@ def search(experiment: Experiment, seeds: tuple[int, ...] = config.SEEDS, n_jobs
 
 
 # -------------------------------------------------------------- stage: select
+def run(name: str) -> tuple[Experiment, list[dict], str]:
+    """Notebook shortcut: train what is missing (cached trials are reused), then
+    return the experiment, its trials and the variant selected on validation."""
+    experiment = get_experiment(name)
+    search(experiment)
+    return experiment, load_trials(experiment), select(experiment)["selected"]
+
+
 def load_trials(experiment: Experiment, seeds: tuple[int, ...] = config.SEEDS) -> list[dict]:
     """Stored trials of the CURRENT data and grid; missing or stale ones raise."""
     trials, missing = [], []

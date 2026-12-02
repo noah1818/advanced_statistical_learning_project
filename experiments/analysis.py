@@ -6,7 +6,7 @@ import numpy as np
 import polars as pl
 
 import config
-from data_pipeline.dataset import load_dataset, split_indices
+from data_pipeline.dataset import Preprocessor, load_dataset, split_indices
 from data_pipeline.reference import clip_probability
 from experiments import runner
 from experiments.definitions import Experiment, base_config, get_experiment
@@ -95,6 +95,40 @@ def paired_difference(
     return block_bootstrap_mean(
         mean_contract_losses(trials, variant, split) - mean_contract_losses(trials, reference, split)
     )
+
+
+def market_contract_losses(step_s: int, split: str = "validation") -> np.ndarray:
+    """Per-contract loss of the market reference p⁰ alone, chronological order."""
+    dataset = load_dataset(step_s)
+    splits = split_indices(dataset.window_start_ms)
+    p = Preprocessor.fit(dataset, splits["train"]).reference(dataset, splits[split])[0]
+    return contract_losses(p, dataset.y[splits[split]])
+
+
+def question_table(names: tuple[str, ...]) -> pl.DataFrame:
+    """One row per experiment: baseline, selected setting, and both against the market.
+
+    ``Δ`` columns are BCE differences with 95% block-bootstrap intervals
+    (negative = better). An interval that contains 0 means: no reliable difference.
+    The selected setting won on this same validation set, so its Δ is optimistic.
+    """
+    rows = []
+    for name in names:
+        experiment = get_experiment(name)
+        trials, selected = runner.load_trials(experiment), runner.select(experiment)["selected"]
+        reference = experiment.reference
+        market = market_contract_losses(experiment.variant(reference).train_config.step_s)
+        row = {"experiment": name, "baseline": reference, "selected": selected}
+        for label, variant in (("baseline", reference), ("selected", selected)):
+            mean, low, high = block_bootstrap_mean(
+                mean_contract_losses(trials, variant, "validation") - market)
+            row |= {f"{label}_bce": float(mean_contract_losses(trials, variant, "validation").mean()),
+                    f"{label}_vs_market": f"{mean:+.4f} [{low:+.4f}, {high:+.4f}]"}
+        mean, low, high = paired_difference(trials, selected, reference)
+        row["selected_vs_baseline"] = f"{mean:+.4f} [{low:+.4f}, {high:+.4f}]"
+        row["market_bce"] = float(market.mean())
+        rows.append(row)
+    return pl.DataFrame(rows)
 
 
 def group_paired_differences(
