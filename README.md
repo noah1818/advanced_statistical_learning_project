@@ -10,21 +10,49 @@ a small neural network that learns a correction to that price:
 p̂ = σ( α·logit(p⁰) + β + g_θ(X) )      p⁰ = market price, g_θ = MLP correction
 ```
 
-## Quick start
+## Run it yourself
+
+The recording (`btc5m_data.csv.gz`, about 530 MB) is **not on GitHub**, because it is too large.
+Everything else is: code, notebooks, official outcomes (`data/resolutions.csv`), result tables
+and figures. Ask Noah or Carl for the file.
+
+**1. Install** (Python 3.10 or newer):
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate    # Python 3.10 or newer
+git clone https://github.com/noah1818/advanced_statistical_learning_project.git
+cd advanced_statistical_learning_project
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt && pip install -e .
-
-mkdir -p data/raw            # put btc5m_data.csv.gz here (ask the team for access)
-python run.py prepare        # CSV -> datasets
-python run.py resolutions    # official outcomes from the predict.fun API (needs the API key)
-python run.py search all     # train every experiment; validation scores only
-pytest                       # optional
 ```
 
-Then open the notebooks (in VS Code, select `.venv` as the kernel). Trained trials are cached, so a
-notebook only trains what is missing.
+**2. Tell the code where the recording is.** Either copy it into the project:
+
+```bash
+mkdir -p data/raw && cp /path/to/btc5m_data.csv.gz data/raw/
+```
+
+or leave it where it is and point to it (set this in every new terminal):
+
+```bash
+export BTC5M_DATA=/path/to/btc5m_data.csv.gz
+```
+
+**3. Build the datasets and train** (a few minutes on a laptop):
+
+```bash
+python run.py prepare        # recording -> one row per contract (data/datasets/)
+python run.py search all     # train every experiment with 5 seeds (results/)
+python run.py final all      # score the frozen test period
+```
+
+No API key is needed: the official outcomes are already in `data/resolutions.csv`
+(`python run.py resolutions` only fetches outcomes of newer contracts and needs the predict.fun key).
+The split is fixed by date in `config.py`, so a longer recording gives the same train,
+validation and test contracts. Seeds are fixed; another computer may differ only in the last decimals.
+
+**4. Open the notebooks** in VS Code or Jupyter and select `.venv` as the kernel. Each notebook
+trains whatever is missing, so after `prepare` you can also go straight to the notebooks.
+Notebook 99 needs `final all`. Optional: `pytest`.
 
 ## Notebooks: one per question
 

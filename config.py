@@ -21,13 +21,15 @@ Notation used consistently in code and paper
 
 from __future__ import annotations
 
+import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 # --------------------------------------------------------------------- paths
 PROJECT_ROOT = Path(__file__).resolve().parent
 DATA_DIR = PROJECT_ROOT / "data"
-RAW_PATH = DATA_DIR / "raw" / "btc5m_data.csv.gz"   # copied from the recorder
+# The recording; set BTC5M_DATA=/path/to/btc5m_data.csv.gz to read it from elsewhere.
+RAW_PATH = Path(os.environ.get("BTC5M_DATA", DATA_DIR / "raw" / "btc5m_data.csv.gz"))
 EVENTS_DIR = DATA_DIR / "events"                    # parquet copy of RAW_PATH
 DATASETS_DIR = DATA_DIR / "datasets"                # (X_k, Y_k, K_k) per step h
 RESOLUTIONS_PATH = DATA_DIR / "resolutions.csv"     # official outcomes, run.py resolutions
