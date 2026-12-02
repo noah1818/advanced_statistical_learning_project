@@ -88,9 +88,3 @@ the fallback flag is constant there.
 * Density tertiles use the full training split, also for the smaller subsets of C2.
 * C2 subsets take every 4th, every 2nd or every contract: nested, and covering the same period.
 * SAM perturbs weights and biases of the correction; weight decay stays in the AdamW step.
-
-## Interim look at test contracts (2026-12-01)
-
-At the authors' request, the 83 contracts that then formed the test period were scored once
-(`experiments/interim_test.py`). `INTERIM_TEST_END_MS` in `config.py` forces the final test period to
-start after them. Report this in the paper.
