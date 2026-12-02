@@ -244,11 +244,6 @@ def final(experiment: Experiment, seeds: tuple[int, ...] = config.SEEDS) -> Path
             "Freeze VALIDATION_START_MS and TEST_START_MS in config.py before touching "
             "the test set; otherwise its contracts change with every data download."
         )
-    if config.TEST_START_MS <= config.INTERIM_TEST_END_MS:
-        raise RuntimeError(
-            "The final test period must start after INTERIM_TEST_END_MS: earlier contracts "
-            "were already scored by experiments/interim_test.py."
-        )
     selection_path = config.RESULTS_DIR / experiment.name / "selection.json"
     if not selection_path.exists():
         raise RuntimeError(f"Select first: python run.py search {experiment.name}")

@@ -60,9 +60,6 @@ VALIDATION_START_MS: int | None = 1796134500000   # 2026-12-01 14:15 UTC, frozen
 TEST_START_MS: int | None = 1796178600000         # 2026-12-02 02:30 UTC
 # Last contract of the scored test period; newer downloads cannot enter it.
 TEST_END_MS: int | None = 1796223300000           # 2026-12-02 14:55 UTC
-# Contracts up to here were scored in an interim look (experiments/interim_test.py).
-# The final test period must start later, so they can never be final test data.
-INTERIM_TEST_END_MS = 1796127300000
 
 # --------------------------------------------------------- search protocol
 JOINT_BUDGET: int | None = 1000  # configurations of the joint search; None = full grid

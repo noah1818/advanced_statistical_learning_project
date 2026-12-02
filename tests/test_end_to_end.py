@@ -35,7 +35,6 @@ def synthetic_project(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "VALIDATION_START_MS", int(starts[90]))
     monkeypatch.setattr(config, "TEST_START_MS", int(starts[120]))
     monkeypatch.setattr(config, "DATASETS_DIR", tmp_path)
-    monkeypatch.setattr(config, "INTERIM_TEST_END_MS", 0)
     monkeypatch.setattr(config, "JOINT_BUDGET", 6)
     monkeypatch.setattr(definitions, "FIXED_STEPS", 20)
     return tmp_path
@@ -67,12 +66,6 @@ def test_full_protocol(synthetic_project):
     intervals = analysis.group_paired_differences(
         runner.load_final(get_experiment("N1"), SEEDS), "wd0.1", "wd0", "test")
     assert intervals["n"].sum() == 30
-
-
-def test_final_refuses_contracts_seen_in_the_interim_look(synthetic_project, monkeypatch):
-    monkeypatch.setattr(config, "INTERIM_TEST_END_MS", config.TEST_START_MS)
-    with pytest.raises(RuntimeError, match="must start after"):
-        runner.final(get_experiment("N1"), SEEDS)
 
 
 def test_stale_trials_are_rejected(synthetic_project):

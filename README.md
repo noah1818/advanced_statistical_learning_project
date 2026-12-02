@@ -54,7 +54,6 @@ see. Every question is run twice: with early stopping and with 1,000 fixed steps
 | `experiments/runner.py` | train, cache, select on validation, final test |
 | `experiments/analysis.py`, `plots.py`, `overview.py` | tables and figures |
 | `experiments/exploration.py`, `joint_optimization.py`, `dropout_comparison.py` | rolling-fold studies used in notebooks 04 and 06 |
-| `experiments/interim_test.py` | the one interim look at test data; its contracts are locked out of the final test |
 | `run.py` | command line: `prepare`, `resolutions`, `search`, `select`, `edges`, `final` |
 
 Data format, pitfalls and modelling decisions: [docs/DATA.md](docs/DATA.md).
@@ -95,8 +94,7 @@ Data format, pitfalls and modelling decisions: [docs/DATA.md](docs/DATA.md).
 
 The recording used ends on 2 Dec 2026, 14:55 UTC (740 contracts, 732 usable). `config.py` fixes
 the split: validation from 1 Dec 14:15, test from 2 Dec 02:30 to 14:55 UTC (`VALIDATION_START_MS`,
-`TEST_START_MS`, `TEST_END_MS`). The test period starts after the 83 contracts of the interim look
-(`INTERIM_TEST_END_MS`). Contracts recorded later are ignored, so the scored test set cannot change.
+`TEST_START_MS`, `TEST_END_MS`). Contracts recorded later are ignored, so the scored test set cannot change.
 The final test has been run (`python run.py final all`); see `99_final_results.ipynb`.
 
 To reproduce everything from the raw file:

@@ -14,7 +14,7 @@ from model.baselines import probability_benchmarks
 from training.density import assign_groups, group_names
 from training.trainer import EVALUATE_EVERY
 from training.metrics import (
-    binary_cross_entropy, block_bootstrap_mean, brier_score, contract_losses,
+    binary_cross_entropy, block_bootstrap_mean, brier_score, contract_losses, reality_check,
 )
 
 
@@ -133,7 +133,6 @@ def question_table(names: tuple[str, ...], split: str = "validation") -> pl.Data
 
 def test_reality_check(names: tuple[str, ...]) -> dict:
     """White's reality check over EVERY stored setting of ``names`` on the test period."""
-    from experiments.interim_test import reality_check
     market = market_contract_losses(config.DEFAULT_STEP_S, "test")
     gains = []
     for name in names:

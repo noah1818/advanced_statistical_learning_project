@@ -64,3 +64,19 @@ def block_bootstrap_mean(
     tail = (1 - level) / 2 * 100
     low, high = np.percentile(means, [tail, 100 - tail])
     return mean, float(low), float(high)
+
+
+def reality_check(gain: np.ndarray, block: int = 12, n_resamples: int = 2000, seed: int = 0) -> float:
+    """p-value that the best of many settings beats the market only by chance.
+
+    ``gain`` (settings x contracts) = market loss - model loss. Moving-block
+    bootstrap of the maximum of the centred means (White's reality check).
+    """
+    n = gain.shape[1]
+    means = gain.mean(axis=1)
+    rng, exceed = np.random.default_rng(seed), 0
+    for _ in range(n_resamples):
+        starts = rng.integers(0, n - block + 1, size=int(np.ceil(n / block)))
+        index = (starts[:, None] + np.arange(block)).ravel()[:n]
+        exceed += (gain[:, index].mean(axis=1) - means).max() >= means.max()
+    return (exceed + 1) / (n_resamples + 1)
