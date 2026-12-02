@@ -56,8 +56,8 @@ MAX_RECORDER_GAP_MS = 10_000   # silence of BOTH venues in [0, τ] = recorder do
 SPLIT_FRACTIONS = (0.6, 0.2, 0.2)     # train, validation, test
 PURGE_CONTRACTS = 1                   # contracts dropped at each boundary
 # Set both (Unix ms) to FREEZE the boundaries once data collection has ended.
-VALIDATION_START_MS: int | None = None
-TEST_START_MS: int | None = None
+VALIDATION_START_MS: int | None = 1796134500000   # 2026-12-01 14:15 UTC, frozen for hand-in
+TEST_START_MS: int | None = 1796178600000         # 2026-12-02 02:30 UTC (recording ends 14:55)
 # Contracts up to here were scored in an interim look (experiments/interim_test.py).
 # The final test period must start later, so they can never be final test data.
 INTERIM_TEST_END_MS = 1796127300000

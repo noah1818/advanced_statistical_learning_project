@@ -145,8 +145,31 @@ def run(n_trials: int) -> pl.DataFrame:
     return table
 
 
+def score_on_test() -> pl.DataFrame:
+    """Final stage: refit each stored winner on the training period, score the test period once."""
+    if config.VALIDATION_START_MS is None or config.TEST_START_MS is None:
+        raise RuntimeError("Freeze VALIDATION_START_MS and TEST_START_MS in config.py first.")
+    dataset = load_dataset()
+    splits = split_indices(dataset.window_start_ms)
+    test = splits["test"]
+    market = contract_losses(clip_probability(dataset.market_up_mid[test]), dataset.y[test])
+    rows = []
+    for entry in pl.read_csv(config.RESULTS_DIR / "joint_optimization.csv").to_dicts():
+        if entry["config"]:
+            c = TrainConfig.from_dict({"dropout_kind": "inverted", **json.loads(entry["config"])})
+            losses = fit_and_score(c, splits["train"], test, OUTER_SEEDS)
+            delta, low, high = block_bootstrap_mean(losses - market)
+            rows.append({"method": entry["method"], "test_bce": float(losses.mean()),
+                         "vs_market": delta, "low": low, "high": high})
+    table = pl.DataFrame(rows)
+    table.write_csv(config.RESULTS_DIR / "joint_optimization_test.csv")
+    return table
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--trials", type=int, default=300, help="configurations per optimizer run")
+    parser.add_argument("--test", action="store_true", help="final stage: score stored winners on test")
+    arguments = parser.parse_args()
     with pl.Config(tbl_rows=20, tbl_width_chars=160, float_precision=4, fmt_str_lengths=40):
-        print(run(parser.parse_args().trials).drop("config"))
+        print(score_on_test() if arguments.test else run(arguments.trials).drop("config"))

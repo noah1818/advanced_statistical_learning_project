@@ -105,30 +105,41 @@ def market_contract_losses(step_s: int, split: str = "validation") -> np.ndarray
     return contract_losses(p, dataset.y[splits[split]])
 
 
-def question_table(names: tuple[str, ...]) -> pl.DataFrame:
+def question_table(names: tuple[str, ...], split: str = "validation") -> pl.DataFrame:
     """One row per experiment: baseline, selected setting, and both against the market.
 
     ``Δ`` columns are BCE differences with 95% block-bootstrap intervals
     (negative = better). An interval that contains 0 means: no reliable difference.
-    The selected setting won on this same validation set, so its Δ is optimistic.
+    On validation the selected setting won on the same contracts, so its Δ is optimistic.
     """
     rows = []
     for name in names:
         experiment = get_experiment(name)
-        trials, selected = runner.load_trials(experiment), runner.select(experiment)["selected"]
-        reference = experiment.reference
-        market = market_contract_losses(experiment.variant(reference).train_config.step_s)
+        trials = runner.load_trials(experiment) if split == "validation" else runner.load_final(experiment)
+        selected, reference = runner.select(experiment)["selected"], experiment.reference
+        market = market_contract_losses(experiment.variant(reference).train_config.step_s, split)
         row = {"experiment": name, "baseline": reference, "selected": selected}
         for label, variant in (("baseline", reference), ("selected", selected)):
-            mean, low, high = block_bootstrap_mean(
-                mean_contract_losses(trials, variant, "validation") - market)
-            row |= {f"{label}_bce": float(mean_contract_losses(trials, variant, "validation").mean()),
+            losses = mean_contract_losses(trials, variant, split)
+            mean, low, high = block_bootstrap_mean(losses - market)
+            row |= {f"{label}_bce": float(losses.mean()),
                     f"{label}_vs_market": f"{mean:+.4f} [{low:+.4f}, {high:+.4f}]"}
-        mean, low, high = paired_difference(trials, selected, reference)
+        mean, low, high = paired_difference(trials, selected, reference, split)
         row["selected_vs_baseline"] = f"{mean:+.4f} [{low:+.4f}, {high:+.4f}]"
         row["market_bce"] = float(market.mean())
         rows.append(row)
     return pl.DataFrame(rows)
+
+
+def test_reality_check(names: tuple[str, ...]) -> dict:
+    """White's reality check over EVERY stored setting of ``names`` on the test period."""
+    from experiments.interim_test import reality_check
+    market = market_contract_losses(config.DEFAULT_STEP_S, "test")
+    gains = np.array([market - mean_contract_losses(runner.load_final(get_experiment(name)), v.name, "test")
+                      for name in names for v in get_experiment(name).variants])
+    upper = np.array([block_bootstrap_mean(-g)[2] for g in gains])
+    return {"settings": len(gains), "better_than_market": int((gains.mean(axis=1) > 0).sum()),
+            "interval_below_0": int((upper < 0).sum()), "p_value": reality_check(gains)}
 
 
 def group_paired_differences(
