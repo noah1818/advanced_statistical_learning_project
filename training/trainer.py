@@ -1,4 +1,4 @@
-"""Training recipe of Section 3.3: AdamW or SAM, early stopping, one seed."""
+"""One training run: AdamW or SAM, early stopping, one seed."""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def train_mlp(
     sam = (SAM(optimizer, model.correction_parameters(), train_config.sam_rho)
            if train_config.sam_rho > 0 else None)
     if sam is not None and train_config.dropout > 0:
-        raise ValueError("SAM is compared with dropout disabled (Section 4.2)")
+        raise ValueError("SAM is compared with dropout disabled")
 
     def snapshot() -> dict[str, torch.Tensor]:
         return {k: v.detach().clone() for k, v in model.state_dict().items()}

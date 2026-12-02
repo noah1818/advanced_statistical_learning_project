@@ -1,4 +1,4 @@
-"""One row per contract: market assignment, strike and outcome (Section 1).
+"""One row per contract: market assignment, strike and outcome.
 
 Two properties of the recording matter here and are easy to get wrong:
 
@@ -76,7 +76,7 @@ def final_up_quotes(events: pl.LazyFrame, markets: pl.DataFrame) -> pl.DataFrame
 
 
 def label_contracts(contracts: pl.DataFrame, resolutions_path: Path | None = None) -> pl.DataFrame:
-    """Add ``outcome`` ('up' | 'down' | 'flat' | null), its source, and Y_k (Eq. 3).
+    """Add ``outcome`` ('up' | 'down' | 'flat' | null), its source, and Y_k.
 
     The strike of the immediately following window proxies P_k^CL(δ) and c_k
     proxies P_k^CL(0). A missing next window gives no label rather than a guess.
@@ -133,7 +133,7 @@ def build_contracts(
 
 
 def tick_report(events: pl.LazyFrame, tick: float = config.TICK) -> dict:
-    """Count predict.fun quotes and trades off the tick grid (Eq. 1).
+    """Count predict.fun quotes and trades off the tick grid.
 
     ε = Δ/2 relies on a fixed tick, so a change by the exchange must not pass
     unnoticed. Down-token prices lie on the same grid.

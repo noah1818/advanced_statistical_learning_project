@@ -1,4 +1,4 @@
-"""Sharpness-aware minimization around any base optimizer (Section 4.2, Eq. 15)."""
+"""Sharpness-aware minimization around any base optimizer."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import torch
 
 
 class SAM:
-    """Two-pass SAM step. The steps (i)-(iv) match Section 4.2.
+    """Two-pass SAM step. (i) gradient, (ii) step uphill by ε, (iii) gradient there, (iv) step back and update.
 
     Only ``perturbed_parameters`` (the correction parameters θ, biases
     included) are perturbed and enter the gradient norm. Everything else, in

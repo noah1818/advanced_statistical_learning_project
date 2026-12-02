@@ -1,8 +1,9 @@
 """Central configuration. Every prespecified constant of the paper lives here.
 
-Section, equation and table numbers in this repository refer to
-"Regularization of Market-Residual Neural Networks under Variable Observation
-Density" (Boss & Behrmann).
+Notation follows the report "Regularization of Market-Residual Neural Networks
+under Variable Observation Density" (Boss & Behrmann). Experiments are named by
+question: R0, B0, T (common), N1, N2 (Noah), C1, C2 (Carl), J (joint search);
+an F suffix (N1F, ...) means 1,000 fixed steps without early stopping.
 
 Notation used consistently in code and paper
 --------------------------------------------
@@ -14,7 +15,7 @@ Notation used consistently in code and paper
 ``step_s``             h, grid step of the regular-time representation
 ``density``            K_k, predict.fun BBO changes + trades up to τ
 ``up`` / ``spot``      venue index v = U (predict.fun Up token) / S (Binance)
-``reference``          p^0_k, its logit is the network's offset (Sections 2.2, 3.1)
+``reference``          p^0_k, its logit is the network's offset
 ``correction``         g_θ(X_k), what the network adds to the reference logit
 =====================  ========================================================
 """
@@ -36,19 +37,19 @@ RESOLUTIONS_PATH = DATA_DIR / "resolutions.csv"     # official outcomes, run.py 
 COLLECTOR_ENV_PATH = Path.home() / "btc-updown-data" / ".env"   # holds PREDICT_API_KEY
 RESULTS_DIR = PROJECT_ROOT / "results"
 
-# ------------------------------------------- contract and cutoff (Section 1)
+# ------------------------------------------- contract and cutoff
 CONTRACT_MS = 300_000          # δ
 CUTOFF_S = 120                 # τ of the main experiments
 CUTOFF_CANDIDATES_S = (120, 180, 240)   # τ compared in experiment T
-STEP_CANDIDATES_S = (1, 2, 5, 10, 20, 30, 60)   # h, chosen on validation (Section 2.1)
+STEP_CANDIDATES_S = (1, 2, 5, 10, 20, 30, 60)   # h, chosen on validation
 DEFAULT_STEP_S = 10
-AGGREGATIONS = ("last", "mean")        # previous tick (Eq. 5) | time-weighted interval mean
+AGGREGATIONS = ("last", "mean")        # previous tick | time-weighted interval mean
 
-# ------------------------------------------ reference probability (Section 2.2)
+# ------------------------------------------ reference probability
 TICK = 0.01                    # Δ, observed predict.fun tick
 PROBABILITY_EPS = TICK / 2     # ε
 MAX_QUOTE_AGE_MS = 5_000       # older Up quote at τ = stale (largest seen: 0.4 s)
-DIFFUSION_STEP_S = 1           # grid of the returns in Eq. 9, independent of h
+DIFFUSION_STEP_S = 1           # grid of the returns in the diffusion benchmark, independent of h
 VOLATILITY_FLOOR = 5e-6        # s_min per sqrt(second), below all observed values
 
 # --------------------------- validity rule, fixed before looking at outcomes
@@ -71,7 +72,7 @@ SEEDS = tuple(range(5))       # predeclared, identical for every configuration
 
 @dataclass(frozen=True)
 class TrainConfig:
-    """One training recipe. Defaults are the baseline column of Table 1."""
+    """One training recipe. Defaults are the baseline recipe (baseline column of the grid table)."""
 
     cutoff_s: int = CUTOFF_S                     # τ
     step_s: int = DEFAULT_STEP_S                 # h
@@ -81,7 +82,7 @@ class TrainConfig:
     batch_size: int = 128                        # contracts
     weight_decay: float = 1e-3                   # λ, decoupled (N1)
     dropout: float = 0.0                         # p (C1)
-    dropout_kind: str = "inverted"               # inverted (Eq. 16) | standard
+    dropout_kind: str = "inverted"               # inverted | standard
     patience: int = 15                           # q (C1)
     max_epochs: int = 150
     fixed_steps: int | None = None               # exactly this many updates, last model

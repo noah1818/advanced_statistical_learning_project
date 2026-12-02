@@ -1,4 +1,4 @@
-"""Download official outcomes from the predict.fun API (Section 1.2).
+"""Download official outcomes from the predict.fun API.
 
 The API key is read from the environment variable ``PREDICT_API_KEY`` or from
 the collector's ``.env`` file. It is sent to predict.fun only and never stored

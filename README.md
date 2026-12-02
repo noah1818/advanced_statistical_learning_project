@@ -72,17 +72,37 @@ see. Every question is run twice: with early stopping and with 1,000 fixed steps
 
 ## Code
 
-| Folder | What it does |
+How the pieces connect:
+
+```
+recording (.csv.gz)
+   │  data_pipeline/   ingest → outcomes → contracts → features → p⁰ → dataset + split
+   ▼
+data/datasets/  one row X_k and label Y_k per contract
+   │  experiments/definitions.py   which settings each question tries
+   │  experiments/runner.py        trains them (model/ + training/), selects on validation
+   ▼
+results/<experiment>/  stored scores of every setting and seed
+   │  experiments/analysis.py, plots.py, overview.py
+   ▼
+tables and figures in the notebooks and results/figures/
+```
+
+| Folder / file | What it does |
 |---|---|
-| `config.py` | every constant: paths, baseline recipe (Table 1), split, seeds |
-| `data_pipeline/` | raw CSV → contracts and labels → features X_k → reference price p⁰ → splits |
-| `model/` | the MLP (`MLP.py`), SAM (`SAM.py`), simple benchmarks (`baselines.py`) |
-| `training/` | training loop with early stopping (`trainer.py`), metrics and bootstrap, density groups |
-| `experiments/definitions.py` | the search grid of every experiment, in one place |
-| `experiments/runner.py` | train, cache, select on validation, final test |
-| `experiments/analysis.py`, `plots.py`, `overview.py` | tables and figures |
-| `experiments/exploration.py`, `joint_optimization.py`, `dropout_comparison.py` | rolling-fold studies used in notebooks 04 and 06 |
+| `config.py` | every constant: paths, baseline recipe, frozen split, seeds |
 | `run.py` | command line: `prepare`, `resolutions`, `search`, `select`, `edges`, `final` |
+| `data_pipeline/` | raw CSV → contracts and labels → features X_k → market price p⁰ → split |
+| `model/` | the MLP (`MLP.py`), SAM (`SAM.py`), benchmarks without training (`baselines.py`) |
+| `training/` | one training run (`trainer.py`), metrics and bootstrap (`metrics.py`), density groups |
+| `experiments/` | grids, training runs, rolling-fold studies, tables and figures (map in `experiments/__init__.py`) |
+| `explore_data/` | plots of the raw data |
+| `tests/` | 76 checks, e.g. no information after τ, network starts at p⁰, split cannot move |
+
+**Reading order for newcomers:** this README → `notebooks/01_common_setup.ipynb` → `model/MLP.py`
+(the model, about 100 lines) → `training/trainer.py` (the training loop) →
+`experiments/definitions.py` (what each question tries) → the question notebooks. Each folder's
+`__init__.py` lists its files with one line each.
 
 Data format, pitfalls and modelling decisions: [docs/DATA.md](docs/DATA.md).
 

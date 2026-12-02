@@ -1,1 +1,1 @@
-"""Exploration plots used by explore_data/plot.ipynb."""
+"""Plots of the raw data for explore_data/plot.ipynb (no model involved)."""

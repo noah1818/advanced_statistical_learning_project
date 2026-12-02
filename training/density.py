@@ -1,4 +1,4 @@
-"""Observation-density groups shared by all four questions (Section 5.2, Eq. 18)."""
+"""Observation-density groups shared by all four questions."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def group_scores(
 ) -> dict[str, dict]:
     """R̂_{D,g} and |D_g| per group; empty groups are not scored.
 
-    With ``correction`` also the mean absolute correction |g_θ| (Section 4.1).
+    With ``correction`` also the mean absolute correction |g_θ|.
     """
     groups = assign_groups(density, thresholds)
     scores = {}

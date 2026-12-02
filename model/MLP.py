@@ -1,4 +1,4 @@
-"""Market-residual and ordinary feed-forward networks (Section 3.1)."""
+"""Market-residual and ordinary feed-forward networks."""
 
 from __future__ import annotations
 
@@ -19,12 +19,12 @@ class StandardDropout(nn.Module):
         return x * (torch.rand_like(x) >= self.p) if self.training else x * (1 - self.p)
 
 
-# nn.Dropout is inverted dropout: it scales by 1 / (1 - p) during training (Eq. 16).
+# nn.Dropout is inverted dropout: it scales by 1 / (1 - p) during training.
 DROPOUT_LAYERS = {"inverted": nn.Dropout, "standard": StandardDropout}
 
 
 class MLP(nn.Module):
-    """``p̂ = σ(α z⁰ + β + g_θ(X))`` (Eqs. 10-11).
+    """``p̂ = σ(α z⁰ + β + g_θ(X))``.
 
     ``forward`` returns LOGITS for the numerically stable BCE-with-logits loss.
 
@@ -33,7 +33,7 @@ class MLP(nn.Module):
     input_dim : d.
     hidden_widths : n_1, ..., n_{L-1}; baseline (32, 16). ``()`` gives the
         linear correction ``g(X) = wᵀX``.
-    dropout : p of Eq. 16, on the correction's hidden activations only.
+    dropout : dropout rate p, on the correction's hidden activations only.
     dropout_kind : "inverted" or "standard", see ``DROPOUT_LAYERS``.
     market_residual : True uses the reference logit z⁰. The output weights
         start at zero, α = 1 and β = 0, so initial predictions equal p⁰
@@ -100,12 +100,12 @@ class MLP(nn.Module):
         return [*self.hidden.parameters(), *self.output.parameters()]
 
     def parameter_count(self) -> int:
-        """dim(ϑ) of Eq. 17."""
+        """Number of trainable parameters dim(ϑ), including α and β."""
         return sum(p.numel() for p in self.parameters())
 
 
 def decay_parameter_groups(model: MLP, weight_decay: float) -> list[dict]:
-    """AdamW groups: only weight matrices decay, not biases, α or β (Section 4.1)."""
+    """AdamW groups: only weight matrices decay, not biases, α or β."""
     weights = [p for p in model.parameters() if p.ndim == 2]
     others = [p for p in model.parameters() if p.ndim != 2]
     return [

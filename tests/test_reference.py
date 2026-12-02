@@ -1,4 +1,4 @@
-"""Reference probabilities (Section 2.2) and model inputs."""
+"""Reference probabilities and model inputs."""
 
 import math
 from dataclasses import replace

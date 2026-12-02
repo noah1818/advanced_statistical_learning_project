@@ -1,4 +1,4 @@
-"""search -> select -> final -> Table 2 on synthetic data in a temporary folder."""
+"""search -> select -> final -> final table on synthetic data in a temporary folder."""
 
 import itertools
 

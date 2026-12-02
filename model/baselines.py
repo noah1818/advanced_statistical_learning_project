@@ -1,4 +1,4 @@
-"""Probability-only benchmarks of Section 3.1.
+"""Probability-only benchmarks: constant, market price, recalibration, diffusion.
 
 The linear correction and the ordinary MLP are trained networks and live in
 experiment B0 (``experiments/definitions.py``).

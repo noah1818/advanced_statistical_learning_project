@@ -1,4 +1,4 @@
-"""Run experiments in two separated stages (Section 3.2).
+"""Run experiments in two separated stages.
 
 ``search``  trains every (variant, seed), scores TRAIN and VALIDATION only.
 ``select``  picks the variant with the lowest mean validation BCE.

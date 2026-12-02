@@ -1,4 +1,4 @@
-"""Evaluation metrics of Section 3.2."""
+"""Evaluation metrics: BCE, Brier score, reliability, block bootstrap, reality check."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ _EPS = 1e-7   # avoids log(0) for quoted probabilities
 
 
 def contract_losses(p: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """ℓ(p̂_k, Y_k) of Eq. 12, one value per contract."""
+    """Log loss ℓ(p̂_k, Y_k), one value per contract."""
     p = np.clip(np.asarray(p, dtype=np.float64), _EPS, 1 - _EPS)
     return -(y * np.log(p) + (1 - y) * np.log1p(-p))
 
@@ -18,7 +18,7 @@ def binary_cross_entropy(p: np.ndarray, y: np.ndarray) -> float:
 
 
 def brier_score(p: np.ndarray, y: np.ndarray) -> float:
-    """BS_D of Eq. 13."""
+    """Brier score: mean squared error of the probabilities."""
     return float(np.mean((np.asarray(p, dtype=np.float64) - y) ** 2))
 
 
@@ -41,7 +41,7 @@ def block_bootstrap_mean(
 
     ``values`` are per-contract quantities in chronological order, e.g. loss
     differences to the baseline. Blocks of one hour (12 contracts) respect the
-    dependence between consecutive rounds (Section 3.2). ``members`` restricts
+    dependence between consecutive rounds. ``members`` restricts
     the mean to a subgroup (e.g. a density group) while blocks are still drawn
     from the full period. Returns NaN bounds if fewer than three blocks or
     fewer than ``block_length`` group members are available.

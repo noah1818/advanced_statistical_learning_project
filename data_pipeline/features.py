@@ -1,4 +1,4 @@
-"""Feature map φ_h: irregular event history -> fixed-size input (Section 2.1).
+"""Feature map φ_h: irregular event history -> fixed-size input.
 
 Everything here is a pure function of events received by the cutoff τ. All
 times are ``elapsed_ms`` = receipt time minus T_k; pre-open events are negative.
@@ -14,17 +14,17 @@ import numpy as np
 FEATURE_VERSION = 3
 
 FEATURE_NAMES = (
-    "up_mid",               # m^U (Eq. 7)
-    "up_spread",            # spr^U (Eq. 7)
-    "up_imbalance",         # I^U (Eq. 7)
+    "up_mid",               # m^U
+    "up_spread",            # spr^U
+    "up_imbalance",         # I^U
     "up_one_sided",         # 1 if one side of the Up book is empty
     "up_missing",           # 1 if no usable Up quote was received yet
     "spot_rel_strike",      # m^S / c_k - 1
     "strike_missing",       # 1 until the strike is locally available
     "spot_imbalance",       # I^S
     "spot_missing",         # 1 if no Binance quote was received yet
-    "up_log_volume",        # log(1 + V^U_j) (Eq. 8)
-    "spot_log_volume",      # log(1 + V^S_j) (Eq. 8)
+    "up_log_volume",        # log(1 + V^U_j)
+    "spot_log_volume",      # log(1 + V^S_j)
 )
 N_FEATURES = len(FEATURE_NAMES)   # q
 
@@ -66,7 +66,7 @@ def make_grid_ms(cutoff_s: int, step_s: int) -> np.ndarray:
 
 
 def previous_tick_index(event_ms: np.ndarray, grid_ms: np.ndarray) -> np.ndarray:
-    """ι_k(u_j) of Eq. 5 (0-based); -1 where nothing has been observed."""
+    """Index of the last event at or before each grid point u_j (0-based); -1 where nothing has been observed."""
     return np.searchsorted(event_ms, grid_ms, side="right") - 1
 
 
@@ -104,8 +104,8 @@ def quote_features(
     """Mid, spread, imbalance and flags on the grid; NaN where missing.
 
     ``bounded``: outcome-token prices live on [0, 1], so an empty bid (ask) is
-    replaced by the end point 0 (1) of the tick grid (Eq. 1) and flagged.
-    ``aggregation``: "last" samples the previous tick (Eq. 5), "mean" takes the
+    replaced by the end point 0 (1) of the tick grid and flagged.
+    ``aggregation``: "last" samples the previous tick, "mean" takes the
     time-weighted mean over the grid interval. Flags always describe u_j.
     """
     bid_empty, ask_empty = quotes.bid_size <= 0, quotes.ask_size <= 0
@@ -138,7 +138,7 @@ def quote_features(
 
 
 def interval_volume(trades: Trades, grid_ms: np.ndarray) -> np.ndarray:
-    """V^v_j of Eq. 8 over (u_{j-1}, u_j]; zero at j = 0. Each trade counts once."""
+    """Traded volume V^v_j over (u_{j-1}, u_j]; zero at j = 0. Each trade counts once."""
     cumulative = np.concatenate([[0.0], np.cumsum(trades.size)])
     up_to = cumulative[np.searchsorted(trades.elapsed_ms, grid_ms, side="right")]
     return np.concatenate([[0.0], np.diff(up_to)])
@@ -147,7 +147,7 @@ def interval_volume(trades: Trades, grid_ms: np.ndarray) -> np.ndarray:
 def build_features(
     events: ContractEvents, grid_ms: np.ndarray, aggregation: str = "last"
 ) -> np.ndarray:
-    """(z_0, ..., z_N) with shape (N+1, q); Eq. 6 is its row-wise flattening.
+    """(z_0, ..., z_N) with shape (N+1, q); X_k is its row-wise flattening.
 
     The reference probability is appended later (``dataset.Preprocessor``),
     because its last fallback needs the training Up rate.

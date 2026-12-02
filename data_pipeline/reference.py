@@ -1,4 +1,4 @@
-"""Reference probabilities of Section 2.2. All inputs are available at τ."""
+"""Reference probability p⁰ (market price, diffusion fallback, Up rate). All inputs are available at τ."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def market_probability(events: F.ContractEvents, cutoff_ms: int) -> tuple[float,
 
 
 def diffusion_probability(events: F.ContractEvents, grid_ms: np.ndarray) -> float:
-    """p^dig of Eq. 9 before clipping; NaN if any input is unavailable.
+    """Diffusion benchmark p^dig before clipping; NaN if any input is unavailable.
 
     ``grid_ms`` sets the returns of the volatility estimate. The pipeline always
     uses ``config.DIFFUSION_STEP_S``, whatever the feature step h, so that the

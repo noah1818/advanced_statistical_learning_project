@@ -34,7 +34,7 @@ def trials_frame(trials: list[dict]) -> pl.DataFrame:
         }
         if "test" in t:
             row |= {"test_bce": t["test"]["bce"], "test_brier": t["test"]["brier"],
-                    "gap": t["test"]["bce"] - t["train"]["bce"]}     # G, Eq. 13
+                    "gap": t["test"]["bce"] - t["train"]["bce"]}     # generalization gap G
         rows.append(row)
     return pl.DataFrame(rows)
 
@@ -148,7 +148,7 @@ def test_reality_check(names: tuple[str, ...]) -> dict:
 def group_paired_differences(
     trials: list[dict], variant: str, reference: str, split: str = "validation"
 ) -> pl.DataFrame:
-    """Δ_g with paired block-bootstrap intervals per density group (Section 5.2)."""
+    """Δ_g with paired block-bootstrap intervals per density group."""
     first = next(t for t in trials if t["variant"] == variant)
     thresholds = np.asarray(first["density_thresholds"])
     groups = assign_groups(np.asarray(first[split]["density"]), thresholds)
@@ -167,7 +167,7 @@ def group_paired_differences(
 def benchmark_table(split: str = "validation", step_s: int | None = None,
                     cutoff_s: int | None = None,
                     aggregation: str = "last") -> pl.DataFrame:
-    """Probability-only benchmarks of Section 3.1 on ``split``.
+    """Probability-only benchmarks on ``split``.
 
     The last row is the raw market comparison: fresh quotes only, so its ``n``
     may be smaller than for the other rows.
@@ -315,7 +315,7 @@ def cutoff_table(trials: list[dict]) -> pl.DataFrame:
 
 
 def final_table(seeds: tuple[int, ...] = config.SEEDS) -> pl.DataFrame:
-    """Table 2: benchmarks, common baseline and the selected variant of each question."""
+    """Final comparison table: benchmarks, common baseline and the selected variant of each question."""
     rows = benchmark_table("test").rename({"test_bce": "bce", "test_brier": "brier"}).to_dicts()
 
     def network_row(method: str, experiment: Experiment, variant: str) -> dict:

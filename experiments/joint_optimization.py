@@ -128,7 +128,7 @@ def run(n_trials: int) -> pl.DataFrame:
 
     rows = [row("market reference", None, float(market_losses("inner").mean()), market_validation)]
     base = TrainConfig()
-    rows.append(row("untuned baseline (Table 1)", base, inner_objective(base), outer_score(base)))
+    rows.append(row("untuned baseline", base, inner_objective(base), outer_score(base)))
     trials = []
     with Parallel(n_jobs=-1) as parallel:
         for sampler in ("random", "tpe"):

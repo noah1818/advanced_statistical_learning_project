@@ -1,7 +1,7 @@
 """Plot functions for explore_data/plot.ipynb.
 
 Anything involving outcomes takes TRAINING contracts only, so that exploring
-the data never informs decisions with validation or test labels (Section 3.2).
+the data never informs decisions with validation or test labels.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def plot_event_rate():
 
 
 def plot_contract(contract: dict, step_s: int = config.DEFAULT_STEP_S):
-    """One contract: Up quotes and spot, with the sampled grid of Eq. 5."""
+    """One contract: Up quotes and spot, with the sampled grid points."""
     start = contract["window_start_ms"]
     rows = (
         scan_events()
@@ -92,7 +92,7 @@ def plot_contract(contract: dict, step_s: int = config.DEFAULT_STEP_S):
 
 
 def plot_density(dataset: ContractDataset):
-    """K_k over time with the training tertiles of Section 5.2."""
+    """K_k over time with the training tertiles (density groups)."""
     splits = split_indices(dataset.window_start_ms)
     thresholds = density_thresholds(dataset.density[splits["train"]])
     figure, axis = plt.subplots(figsize=(9, 3.5))

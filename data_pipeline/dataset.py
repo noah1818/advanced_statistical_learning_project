@@ -1,4 +1,4 @@
-"""Assemble, cache, split and standardize D_M = {(X_k, Y_k)} (Sections 2-3.2)."""
+"""Assemble, cache, split and standardize D_M = {(X_k, Y_k)}."""
 
 from __future__ import annotations
 
@@ -28,8 +28,8 @@ class ContractDataset:
     window_start_ms: np.ndarray    # T_k
     density: np.ndarray            # K_k
     market_up_mid: np.ndarray      # m^U at τ, NaN without any usable book side
-    market_usable: np.ndarray      # quote valid and fresh at τ (Section 2.2)
-    diffusion: np.ndarray          # p^dig of Eq. 9, unclipped, NaN if unavailable
+    market_usable: np.ndarray      # quote valid and fresh at τ
+    diffusion: np.ndarray          # diffusion benchmark p^dig, unclipped, NaN if unavailable
     step_s: int
     fingerprint: str               # hash of data and configuration
 
@@ -84,7 +84,7 @@ def _invalid_reason(events: F.ContractEvents, cutoff_ms: int) -> str | None:
     """Prespecified exclusion; does not look at the outcome.
 
     Only recorder outages are excluded. Stale or missing quotes of one venue
-    stay in the sample and use the fallbacks of Section 2.2.
+    stay in the sample and use the fallbacks of the reference probability.
     """
     received = np.sort(np.concatenate([
         part.elapsed_ms
@@ -184,7 +184,7 @@ def build_datasets(
     report = {
         "valid_binary_contracts": len(y),
         "excluded": excluded,
-        "reference_source": {       # fallback frequencies, Section 2.2
+        "reference_source": {       # how often each reference source was used
             "market": int(np.sum(market_usable)),
             "diffusion_fallback": int(np.sum(
                 ~np.asarray(market_usable, bool) & np.isfinite(diffusion))),
@@ -288,7 +288,7 @@ class Standardizer:
         return cls(mean, np.where(scale < 1e-12, 1.0, scale))
 
     def transform(self, X: np.ndarray) -> np.ndarray:
-        """Flatten (Eq. 6) and scale; missing values become the training mean (0)."""
+        """Flatten and scale; missing values become the training mean (0)."""
         flat = X.reshape(len(X), -1).astype(np.float64)
         return np.nan_to_num((flat - self.mean) / self.scale, nan=0.0).astype(np.float32)
 
@@ -299,7 +299,7 @@ class ModelInputs:
     """What a network sees for a set of contracts."""
 
     X: np.ndarray                  # (M, d) standardized X_k
-    reference_logit: np.ndarray    # (M,) z^0_k, NOT standardized (Section 3.1)
+    reference_logit: np.ndarray    # (M,) z^0_k, NOT standardized
     y: np.ndarray                  # (M,)
 
     def __len__(self) -> int:
@@ -340,6 +340,6 @@ class Preprocessor:
 
     @staticmethod
     def _raw(dataset, index, p0, source) -> np.ndarray:
-        """Grid features, then p^0_k and the fallback flag (Section 2.2)."""
+        """Grid features, then p^0_k and the fallback flag."""
         grid = dataset.X[index].reshape(len(index), -1)
         return np.column_stack([grid, p0, source != 0])

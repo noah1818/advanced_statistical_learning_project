@@ -20,7 +20,7 @@ import config
 
 EVENT_SCHEMA = {
     "recv_ms": pl.Int64,           # local receipt time: the ONLY clock we model on
-    "server_ms": pl.Int64,         # venue time, diagnostics only (Section 2.1)
+    "server_ms": pl.Int64,         # venue time, diagnostics only
     "type": pl.String,             # bbo | trade
     "venue": pl.String,            # predictfun | binance_spot
     "window_start_ms": pl.Int64,   # window active at RECEIPT, see contracts.py
@@ -166,7 +166,7 @@ def ingest(
         n_dropped += dropped
         if events.is_empty():
             continue
-        # row_id = recorded row order, the tie breaker of Section 2.1.
+        # row_id = recorded row order, the tie breaker for equal receipt times.
         events = events.with_row_index("row_id", offset=n_rows).cast({"row_id": pl.Int64})
         events.write_parquet(staging / f"part-{n_parts:05d}.parquet")
         n_rows += events.height

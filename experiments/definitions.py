@@ -1,8 +1,8 @@
-"""Predeclared search grids (Table 1, Sections 3.1, 4 and 5).
+"""Search grids of every experiment, in one place.
 
 R0, N1, N2, C1 and C2 change ONE factor of the base recipe at a time. J searches
 all tunable parameters jointly. The
-base recipe is the market-residual MLP of Table 1, with h and the learning rate
+base recipe is the baseline market-residual MLP, with h and the learning rate
 replaced by the validation choice of R0 once R0 has been run.
 """
 
@@ -18,7 +18,7 @@ from config import TrainConfig
 
 # Capped at 1e-2: with few validation contracts, larger rates win only because early
 # stopping catches a lucky epoch, and lr * λ <= 1 would truncate the λ grid.
-LEARNING_RATES = (1e-4, 3e-4, 1e-3, 3e-3, 1e-2)           # Table 1, widened
+LEARNING_RATES = (1e-4, 3e-4, 1e-3, 3e-3, 1e-2)           # widened after first results
 WEIGHT_DECAYS = (0.0, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 30.0, 100.0)   # N1
 SAM_RADII = (0.0, 0.01, 0.025, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0)  # N2
 DROPOUT_RATES = (0.0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.95, 0.99)   # C1
@@ -45,7 +45,7 @@ class Experiment:
     name: str
     title: str
     variants: tuple[Variant, ...]
-    reference: str             # matched baseline θ_0 (Δ_g in Section 5.2)
+    reference: str             # matched baseline θ_0 (Δ_g in C2)
 
     def variant(self, name: str) -> Variant:
         return next(v for v in self.variants if v.name == name)
@@ -61,14 +61,14 @@ def is_stable(learning_rate: float, weight_decay: float) -> bool:
 
 
 def base_config() -> TrainConfig:
-    """Common recipe: validation choice of R0 if available, else Table 1 defaults."""
+    """Common recipe: validation choice of R0 if available, else the baseline defaults."""
     path = config.RESULTS_DIR / "R0" / "selection.json"
     if path.exists():
         stored = json.loads(path.read_text())["selected_config"]
         if stored.keys() == TrainConfig().to_dict().keys():
             return TrainConfig.from_dict(stored)
         print("[note] The stored R0 selection predates a change of TrainConfig; rerun R0.")
-    print("[note] No valid R0 selection: using the Table 1 defaults for h and learning rate.")
+    print("[note] No valid R0 selection: using the baseline defaults for h and learning rate.")
     return TrainConfig()
 
 
@@ -84,7 +84,7 @@ def _r0() -> Experiment:
 
 
 def _b0(base: TrainConfig) -> Experiment:
-    """Trained benchmarks of Section 3.1 at the common recipe. Nothing is tuned here."""
+    """B0: trained benchmarks at the common recipe. Nothing is tuned here."""
     variants = (
         Variant("residual_mlp", "model", "residual_mlp", base),
         Variant("ordinary_mlp", "model", "ordinary_mlp", replace(base, market_residual=False)),
@@ -169,8 +169,8 @@ def joint_grid() -> list[TrainConfig]:
     """Every combination of the tunable parameters of the paper.
 
     h, aggregation, learning rate, architecture, weight decay, patience, and either dropout
-    or SAM (Section 4.2 disables dropout under SAM). The batch size is fixed
-    (Table 1) and M is an analysis factor, so neither is tuned.
+    or SAM (SAM runs with dropout disabled). The batch size is fixed
+    and M is an analysis factor, so neither is tuned.
     """
     noise = [(p, 0.0) for p in DROPOUT_RATES] + [(0.0, rho) for rho in SAM_RADII if rho > 0]
     return [

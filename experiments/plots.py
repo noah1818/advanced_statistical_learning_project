@@ -53,7 +53,7 @@ def plot_learning_curves(trials: list[dict], variants: list[str]):
 
 def plot_factor(trials: list[dict], experiment: Experiment, factor: str, label: str,
                 split: str = "validation"):
-    """Figure 2 style: BCE, Brier score and runtime against one factor (mean ± sd)."""
+    """BCE, Brier score and runtime against one factor (mean ± sd)."""
     variants = [v for v in experiment.variants if v.factor == factor]
     # Reference-valued variants of another arm still belong on this axis.
     reference = experiment.variant(experiment.reference)
@@ -78,7 +78,7 @@ def plot_factor(trials: list[dict], experiment: Experiment, factor: str, label: 
 
 
 def plot_capacity(trials: list[dict], split: str = "validation"):
-    """Figure 3, left panel: BCE against the number of training contracts."""
+    """C2: BCE against the number of training contracts."""
     figure, axis = plt.subplots(figsize=(6.5, 3.8))
     for widths, color, marker in zip(ARCHITECTURES, SERIES, MARKERS):
         name = "x".join(map(str, widths))
@@ -94,7 +94,7 @@ def plot_capacity(trials: list[dict], split: str = "validation"):
 
 def plot_density_effects(trials: list[dict], reference: str, variants: list[str],
                          split: str = "validation"):
-    """Δ_g against the matched baseline per density group (Section 5.2)."""
+    """Δ_g against the matched baseline per density group."""
     table = analysis.group_table(trials, reference, split).to_dicts()
     groups = list(dict.fromkeys(row["group"] for row in table))
     figure, axis = plt.subplots(figsize=(1.1 * len(variants) + 4, 3.6))
@@ -130,7 +130,7 @@ def plot_reliability(trials: list[dict], variants: list[str], split: str = "vali
 
 
 def plot_correction_size(trials: list[dict], variants: list[str], split: str = "validation"):
-    """Mean |g_θ| per density group (Section 4.1), averaged over seeds."""
+    """Mean |g_θ| per density group, averaged over seeds."""
     table = analysis.group_table(trials, variants[0], split).to_dicts()
     groups = list(dict.fromkeys(row["group"] for row in table))
     figure, axis = plt.subplots(figsize=(1.1 * len(variants) + 4, 3.4))
