@@ -37,7 +37,7 @@ notebook only trains what is missing.
 | `notebooks/04_C1_dropout_early_stopping.ipynb` | C1: dropout and early stopping | Carl |
 | `notebooks/05_C2_capacity.ipynb` | C2: model size, amount of data, observation density | Carl |
 | `notebooks/06_joint_optimization.ipynb` | Tuning everything jointly: does the winner hold up? | both |
-| `notebooks/99_final_results.ipynb` | Final test results (only after data collection ends) | both |
+| `notebooks/99_final_results.ipynb` | Final test results (146 test contracts, scored once) | both |
 
 Each question notebook has the same structure: idea in plain words, what we vary, results, what we
 see. Every question is run twice: with early stopping and with 1,000 fixed steps.
@@ -74,22 +74,40 @@ Data format, pitfalls and modelling decisions: [docs/DATA.md](docs/DATA.md).
 
 `F` = the same grid with 1,000 fixed optimizer steps and no early stopping.
 
-## After new data
+## How it works, step by step
+
+1. **Data.** The recorder writes every order-book change and trade into one CSV.
+   `prepare` cuts it into five-minute contracts, attaches the official outcome (Up/Down) and turns
+   the first 120 s of each contract into one input vector X_k. The market price at 120 s is p⁰.
+2. **Split.** Contracts are split by time: train (oldest 60 %), validation (next 20 %),
+   test (newest 20 %). The network learns on train, we choose settings on validation, and test is
+   looked at once at the very end.
+3. **Model.** The network starts exactly at the market price and learns a correction g(X).
+   If the correction does not help, early stopping keeps the network at the market price.
+4. **Search.** `search all` trains every setting of every question with 5 seeds and stores the
+   result in `results/<experiment>/`. Finished trials are reused, so reruns are fast.
+5. **Select.** For each question, the setting with the lowest validation BCE is chosen.
+6. **Check.** Rolling folds, the joint optimization and the bootstrap intervals tell us whether a
+   difference is real or luck.
+7. **Final test.** `final all` scores the chosen settings once on the test contracts.
+
+## Data and split are frozen for the hand-in
+
+The recording used ends on 2 Dec 2026, 14:55 UTC (740 contracts, 732 usable). `config.py` fixes
+the split: validation from 1 Dec 14:15, test from 2 Dec 02:30 to 14:55 UTC (`VALIDATION_START_MS`,
+`TEST_START_MS`, `TEST_END_MS`). The test period starts after the 83 contracts of the interim look
+(`INTERIM_TEST_END_MS`). Contracts recorded later are ignored, so the scored test set cannot change.
+The final test has been run (`python run.py final all`); see `99_final_results.ipynb`.
+
+To reproduce everything from the raw file:
 
 ```bash
-python run.py resolutions && python run.py search all
+python run.py prepare && python run.py search all
 python -m experiments.exploration && python -m experiments.dropout_comparison
 python -m experiments.joint_optimization --trials 400
+python run.py final all && python -m experiments.joint_optimization --test
 python -m experiments.overview          # paper figures -> results/figures/overview_*.pdf
 ```
-
-Then re-run the notebooks.
-
-## Final test
-
-`final` refuses to run until `VALIDATION_START_MS` and `TEST_START_MS` are set in `config.py`. The
-test period must start after `INTERIM_TEST_END_MS`. Set both once data collection has ended, run
-`search all`, then `python run.py final all` and open `99_final_results.ipynb`.
 
 ## Running on a cluster
 

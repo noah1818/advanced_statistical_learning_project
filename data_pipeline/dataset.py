@@ -254,10 +254,13 @@ def split_indices(window_start_ms: np.ndarray) -> dict[str, np.ndarray]:
         validation_start = round(n * config.SPLIT_FRACTIONS[0])
         test_start = round(n * (config.SPLIT_FRACTIONS[0] + config.SPLIT_FRACTIONS[1]))
     purge = config.PURGE_CONTRACTS
+    test_end = n
+    if getattr(config, "TEST_END_MS", None) is not None:
+        test_end = int(np.searchsorted(window_start_ms, config.TEST_END_MS, side="right"))
     splits = {
         "train": np.arange(0, validation_start - purge),
         "validation": np.arange(validation_start, test_start - purge),
-        "test": np.arange(test_start, n),
+        "test": np.arange(test_start, test_end),       # later contracts are not used
     }
     if min(len(index) for index in splits.values()) < 1:
         raise ValueError(f"Too few contracts to split: {n}")

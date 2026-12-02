@@ -135,8 +135,12 @@ def test_reality_check(names: tuple[str, ...]) -> dict:
     """White's reality check over EVERY stored setting of ``names`` on the test period."""
     from experiments.interim_test import reality_check
     market = market_contract_losses(config.DEFAULT_STEP_S, "test")
-    gains = np.array([market - mean_contract_losses(runner.load_final(get_experiment(name)), v.name, "test")
-                      for name in names for v in get_experiment(name).variants])
+    gains = []
+    for name in names:
+        experiment = get_experiment(name)
+        trials = runner.load_final(experiment)          # load once per experiment
+        gains += [market - mean_contract_losses(trials, v.name, "test") for v in experiment.variants]
+    gains = np.array(gains)
     upper = np.array([block_bootstrap_mean(-g)[2] for g in gains])
     return {"settings": len(gains), "better_than_market": int((gains.mean(axis=1) > 0).sum()),
             "interval_below_0": int((upper < 0).sum()), "p_value": reality_check(gains)}

@@ -1,6 +1,7 @@
 # Data: format, pitfalls and decisions
 
-Numbers refer to the first recording (2026-11-30, 13.7 h, 15 046 580 rows, 165 contracts).
+Numbers in this file refer to the first recording (2026-11-30, 13.7 h, 15 046 580 rows, 165 contracts).
+The data used for the hand-in (until 2026-12-02 14:55 UTC, 740 contracts) are summarized in the README.
 
 ## Columns of `btc5m_data.csv.gz`
 

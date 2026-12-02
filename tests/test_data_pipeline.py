@@ -260,9 +260,18 @@ def test_chronological_purged_split():
 def test_frozen_boundaries_do_not_move_with_new_data(monkeypatch):
     monkeypatch.setattr(config, "VALIDATION_START_MS", 60 * config.CONTRACT_MS)
     monkeypatch.setattr(config, "TEST_START_MS", 80 * config.CONTRACT_MS)
+    monkeypatch.setattr(config, "TEST_END_MS", None)
     for n in (100, 500):
         splits = split_indices(np.arange(n) * config.CONTRACT_MS)
         assert splits["validation"][0] == 60 and splits["test"][0] == 80
+
+
+def test_test_period_ends_where_it_was_scored(monkeypatch):
+    monkeypatch.setattr(config, "VALIDATION_START_MS", 60 * config.CONTRACT_MS)
+    monkeypatch.setattr(config, "TEST_START_MS", 80 * config.CONTRACT_MS)
+    monkeypatch.setattr(config, "TEST_END_MS", 99 * config.CONTRACT_MS)
+    splits = split_indices(np.arange(500) * config.CONTRACT_MS)
+    assert splits["test"][0] == 80 and splits["test"][-1] == 99
 
 
 def test_standardizer_imputes_with_training_mean_and_handles_constants():
